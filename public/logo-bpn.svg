@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="100" height="100">
+  <!-- Globe background -->
+  <circle cx="55" cy="48" r="38" fill="#1A3A5C" stroke="#F39C12" stroke-width="3"/>
+  <!-- Grid lines on globe -->
+  <ellipse cx="55" cy="48" rx="38" ry="16" fill="none" stroke="#F39C12" stroke-width="1.5"/>
+  <line x1="17" y1="48" x2="93" y2="48" stroke="#F39C12" stroke-width="1.5"/>
+  <line x1="55" y1="10" x2="55" y2="86" stroke="#F39C12" stroke-width="1.5"/>
+  <ellipse cx="55" cy="48" rx="22" ry="38" fill="none" stroke="#F39C12" stroke-width="1.5"/>
+  <!-- House icon inside globe -->
+  <rect x="45" y="55" width="8" height="10" fill="white"/>
+  <polygon points="42,55 58,55 50,45" fill="white"/>
+  <!-- Building -->
+  <rect x="58" y="50" width="6" height="15" fill="white"/>
+  <rect x="40" y="52" width="5" height="13" fill="white"/>
+  <!-- Gold outer ring -->
+  <circle cx="55" cy="48" r="42" fill="none" stroke="#F39C12" stroke-width="5"/>
+  <!-- Wheat left side -->
+  <path d="M20 60 Q15 50 18 40 Q22 50 20 60" fill="#E8920A"/>
+  <path d="M16 55 Q11 45 14 35 Q18 45 16 55" fill="#C07818"/>
+  <!-- Water waves at bottom -->
+  <path d="M17 83 Q30 79 43 83 Q56 87 69 83 Q82 79 93 83" fill="none" stroke="#2980B9" stroke-width="3" stroke-linecap="round"/>
+  <path d="M25 88 Q38 84 51 88 Q64 92 77 88" fill="none" stroke="#27AE60" stroke-width="3" stroke-linecap="round"/>
+</svg>
