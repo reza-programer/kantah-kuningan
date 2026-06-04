@@ -14,16 +14,13 @@
 
     <!-- Stat Cards -->
     <div class="grid-4" style="margin-bottom: 24px">
-      <div class="stat-card primary" v-for="stat in stats" :key="stat.label">
-        <div class="stat-top">
-          <div class="stat-icon" :style="{ background: stat.iconBg }">
-            <component :is="stat.icon" :size="22" :color="stat.iconColor" />
-          </div>
+      <div class="stat-card" v-for="stat in stats" :key="stat.label">
+        <div class="stat-icon-wrapper" :style="{ background: stat.iconBg }">
+          <component :is="stat.icon" :size="20" :color="stat.iconColor" />
         </div>
-        <div class="stat-value">{{ stat.value }}</div>
-        <div class="stat-label">{{ stat.label }}</div>
-        <div class="progress-bar" style="margin-top: 12px">
-          <div class="progress-fill" :style="{ width: stat.progres + '%', background: stat.progressColor }"></div>
+        <div class="stat-content">
+          <div class="stat-value">{{ stat.value }}</div>
+          <div class="stat-label">{{ stat.label }}</div>
         </div>
       </div>
     </div>
@@ -32,7 +29,7 @@
     <div class="grid-2" style="margin-bottom: 24px">
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">📊 Pengajuan per Bulan</h3>
+          <h3 class="card-title"><BarChart3 :size="18" style="margin-right: 8px; vertical-align: middle" /> Pengajuan per Bulan</h3>
           <span class="badge badge-info">2025</span>
         </div>
         <Bar :data="barData" :options="barOptions" class="chart-canvas" />
@@ -40,7 +37,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h3 class="card-title">🍩 Status Pengajuan</h3>
+          <h3 class="card-title"><PieChart :size="18" style="margin-right: 8px; vertical-align: middle" /> Status Pengajuan</h3>
           <span class="badge badge-muted">Live</span>
         </div>
         <div class="donut-wrapper">
@@ -59,7 +56,7 @@
     <!-- Layanan Populer -->
     <div class="card" style="margin-bottom: 24px">
       <div class="card-header">
-        <h3 class="card-title">🏆 Layanan Paling Banyak Diajukan</h3>
+        <h3 class="card-title"><Trophy :size="18" style="margin-right: 8px; vertical-align: middle" /> Layanan Paling Banyak Diajukan</h3>
       </div>
       <div class="service-bars">
         <div v-for="(item, i) in layananPopuler" :key="i" class="service-bar-item">
@@ -77,7 +74,7 @@
     <!-- Pengajuan Terbaru -->
     <div class="card">
       <div class="card-header">
-        <h3 class="card-title">📋 Pengajuan Terbaru</h3>
+        <h3 class="card-title"><ClipboardList :size="18" style="margin-right: 8px; vertical-align: middle" /> Pengajuan Terbaru</h3>
         <RouterLink to="/pengajuan/daftar" class="btn btn-ghost btn-sm">Lihat Semua →</RouterLink>
       </div>
       <div class="table-container">
@@ -86,10 +83,10 @@
             <tr>
               <th>No. Registrasi</th>
               <th>Pemohon</th>
-              <th>Jenis Layanan</th>
-              <th>Tanggal</th>
+              <th class="hide-mobile">Jenis Layanan</th>
+              <th class="hide-mobile">Tanggal</th>
               <th>Status</th>
-              <th>Progres</th>
+              <th class="hide-mobile">Progres</th>
               <th>Aksi</th>
             </tr>
           </thead>
@@ -104,12 +101,12 @@
                   <span>{{ row.namaPemohon }}</span>
                 </div>
               </td>
-              <td class="text-muted text-sm">{{ row.jenisPelayanan }}</td>
-              <td class="text-muted text-sm">{{ formatDate(row.tanggalPengajuan) }}</td>
+              <td class="hide-mobile text-muted text-sm">{{ row.jenisPelayanan }}</td>
+              <td class="hide-mobile text-muted text-sm">{{ formatDate(row.tanggalPengajuan) }}</td>
               <td>
                 <span class="badge" :class="statusBadge(row.statusTerakhir)">{{ row.statusTerakhir }}</span>
               </td>
-              <td style="width: 120px">
+              <td class="hide-mobile" style="width: 120px">
                 <div class="flex gap-2" style="align-items:center">
                   <div class="progress-bar" style="flex:1; height:6px">
                     <div class="progress-fill" :style="{ width: row.progres + '%' }"></div>
@@ -136,7 +133,7 @@ import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import {
   FileText, CheckCircle, Clock, XCircle, Plus, Eye,
-  TrendingUp, TrendingDown
+  TrendingUp, TrendingDown, BarChart3, PieChart, Trophy, ClipboardList
 } from 'lucide-vue-next'
 import { Bar, Doughnut } from 'vue-chartjs'
 import {
@@ -293,14 +290,45 @@ function statusBadge(status) {
 </script>
 
 <style scoped>
-.stat-card { padding: 22px; }
-.stat-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16px; }
-.stat-icon { width: 48px; height: 48px; border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; }
-.stat-value { font-family: 'Poppins', sans-serif; font-size: 2rem; font-weight: 800; color: var(--text-primary); line-height: 1; }
-.stat-label { font-size: 0.8rem; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
-.stat-trend { font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: var(--radius-full); }
-.trend-up { background: var(--color-success-light); color: var(--color-success); }
-.trend-down { background: var(--color-error-light); color: var(--color-error); }
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.2s ease;
+}
+.stat-card:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.04);
+  transform: translateY(-2px);
+}
+.stat-icon-wrapper {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.stat-content {
+  flex: 1;
+}
+.stat-value {
+  font-family: 'Poppins', sans-serif;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+}
+.stat-label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
 
 .chart-canvas { max-height: 240px; }
 .chart-canvas-sm { max-height: 180px; max-width: 180px; }

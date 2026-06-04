@@ -1,15 +1,34 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { pengajuanData } from '../data/pengajuan'
 
 export const usePengajuanStore = defineStore('pengajuan', () => {
-  const daftarPengajuan = ref([...pengajuanData])
+  const daftarPengajuan = ref([])
   const isLoading = ref(false)
 
-  const totalPengajuan = computed(() => daftarPengajuan.value.length + 1420)
-  const totalSelesai = computed(() => daftarPengajuan.value.filter(p => p.statusTerakhir === 'Selesai').length + 1150)
-  const totalDiproses = computed(() => daftarPengajuan.value.filter(p => !['Selesai', 'Ditolak'].includes(p.statusTerakhir)).length + 245)
-  const totalDitolak = computed(() => daftarPengajuan.value.filter(p => p.statusTerakhir === 'Ditolak').length + 25)
+  // Computed properties for dashboard stats
+  const totalPengajuan = computed(() => daftarPengajuan.value.length)
+  const totalSelesai = computed(() => daftarPengajuan.value.filter(p => p.statusTerakhir === 'Selesai').length)
+  const totalDiproses = computed(() => daftarPengajuan.value.filter(p => !['Selesai', 'Ditolak'].includes(p.statusTerakhir)).length)
+  const totalDitolak = computed(() => daftarPengajuan.value.filter(p => p.statusTerakhir === 'Ditolak').length)
+
+  async function fetchPengajuan() {
+    isLoading.value = true
+    try {
+      const token = localStorage.getItem('simtah_token')
+      if (!token) return
+      
+      const res = await fetch('http://localhost:3000/api/pengajuan', {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      if (res.ok) {
+        daftarPengajuan.value = await res.json()
+      }
+    } catch (e) {
+      console.error('Error fetching pengajuan:', e)
+    } finally {
+      isLoading.value = false
+    }
+  }
 
   function getPengajuanById(id) {
     return daftarPengajuan.value.find(p => p.id === parseInt(id))
@@ -20,37 +39,52 @@ export const usePengajuanStore = defineStore('pengajuan', () => {
   }
 
   function getPengajuanByPemohon(userId) {
-    // For demo: return all for admin/petugas, filter for masyarakat
+    // API already filters for masyarakat, so we can just return the array
     return daftarPengajuan.value
   }
 
-  function tambahPengajuan(data) {
-    const noReg = `BPN-KNG-${new Date().getFullYear()}-${String(daftarPengajuan.value.length + 1).padStart(3, '0')}`
-    const newPengajuan = {
-      id: daftarPengajuan.value.length + 1,
-      noRegistrasi: noReg,
-      ...data,
-      tanggalPengajuan: new Date().toISOString().split('T')[0],
-      statusTerakhir: 'Diproses',
-      progres: 20,
-      timeline: [
-        { tahap: 'Berkas Diterima', status: 'done', tanggal: new Date().toISOString().split('T')[0], keterangan: 'Berkas pengajuan telah diterima' },
-        { tahap: 'Verifikasi Berkas', status: 'pending', tanggal: null, keterangan: '' },
-        { tahap: 'Survey Lapangan', status: 'pending', tanggal: null, keterangan: '' },
-        { tahap: 'Penerbitan Sertifikat', status: 'pending', tanggal: null, keterangan: '' },
-        { tahap: 'Selesai', status: 'pending', tanggal: null, keterangan: '' },
-      ],
-      petugas: null,
-      catatan: 'Pengajuan baru, menunggu antrian',
+  async function tambahPengajuan(data) {
+    isLoading.value = true
+    try {
+      const token = localStorage.getItem('simtah_token')
+      const res = await fetch('http://localhost:3000/api/pengajuan', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(data)
+      })
+      const result = await res.json()
+      if (res.ok) {
+        await fetchPengajuan()
+        return result.noRegistrasi
+      }
+      throw new Error(result.message || 'Gagal membuat pengajuan')
+    } catch (e) {
+      console.error(e)
+      throw e
+    } finally {
+      isLoading.value = false
     }
-    daftarPengajuan.value.unshift(newPengajuan)
-    return noReg
   }
 
-  function updateStatus(id, status, keterangan = '') {
-    const idx = daftarPengajuan.value.findIndex(p => p.id === id)
-    if (idx !== -1) {
-      daftarPengajuan.value[idx].statusTerakhir = status
+  async function updateStatus(id, status, keterangan = '') {
+    try {
+      const token = localStorage.getItem('simtah_token')
+      const res = await fetch(`http://localhost:3000/api/pengajuan/${id}/status`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ statusTerakhir: status })
+      })
+      if (res.ok) {
+        await fetchPengajuan()
+      }
+    } catch (e) {
+      console.error('Error updating status:', e)
     }
   }
 
@@ -66,5 +100,6 @@ export const usePengajuanStore = defineStore('pengajuan', () => {
     getPengajuanByPemohon,
     tambahPengajuan,
     updateStatus,
+    fetchPengajuan
   }
 })

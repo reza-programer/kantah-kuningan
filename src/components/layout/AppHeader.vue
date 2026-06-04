@@ -89,7 +89,7 @@
               </div>
             </div>
             <hr class="section-divider" style="margin: 8px 0" />
-            <button class="dropdown-item danger" @click="handleLogout">
+            <button class="dropdown-item danger" @click="$emit('logout'); showUser = false">
               <LogOut :size="16" />
               <span>Keluar dari SIMTAH</span>
             </button>
@@ -112,7 +112,7 @@ defineProps({
   collapsed: Boolean
 })
 
-defineEmits(['toggle-sidebar'])
+defineEmits(['toggle-sidebar', 'logout'])
 
 const auth = useAuthStore()
 const notif = useNotifikasiStore()
@@ -159,10 +159,7 @@ function handleClickOutside(e) {
   if (userRef.value && !userRef.value.contains(e.target)) showUser.value = false
 }
 
-async function handleLogout() {
-  auth.logout()
-  router.push('/login')
-}
+
 
 onMounted(() => document.addEventListener('click', handleClickOutside))
 onUnmounted(() => document.removeEventListener('click', handleClickOutside))
@@ -423,5 +420,20 @@ onUnmounted(() => document.removeEventListener('click', handleClickOutside))
     width: 280px;
     right: -40px;
   }
+}
+
+/* Logout Overlay */
+.logout-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(17, 30, 53, 0.95);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
 }
 </style>

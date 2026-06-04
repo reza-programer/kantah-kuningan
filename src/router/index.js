@@ -52,6 +52,11 @@ const routes = [
         name: 'DetailTanah',
         component: () => import('../views/DataTanah/DetailTanah.vue'),
       },
+      {
+        path: 'data-tanah/validasi',
+        name: 'ValidasiTanah',
+        component: () => import('../views/DataTanah/DaftarTanah.vue'), // Using same component for demo
+      },
       // GIS
       {
         path: 'gis',
@@ -76,6 +81,12 @@ const routes = [
         path: 'riwayat',
         name: 'RiwayatPengajuan',
         component: () => import('../views/Riwayat/RiwayatPengajuan.vue'),
+      },
+      // Chat
+      {
+        path: 'chat',
+        name: 'Chat',
+        component: () => import('../views/Chat/ChatView.vue'),
       },
       // Laporan
       {

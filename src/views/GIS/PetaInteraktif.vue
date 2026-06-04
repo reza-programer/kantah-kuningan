@@ -100,7 +100,9 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Layers } from 'lucide-vue-next'
-import { tanahData } from '../../data/tanah'
+import { useTanahStore } from '../../stores/tanah'
+
+const tanahStore = useTanahStore()
 
 const selectedParcel = ref(null)
 const activeFilter = ref('')
@@ -124,7 +126,7 @@ function statusBadge(s) {
 }
 
 const visibleParcels = computed(() => {
-  return tanahData.filter(p => {
+  return tanahStore.tanahData.filter(p => {
     const matchFilter = !activeFilter.value || p.statusHukum === activeFilter.value
     const q = panelSearch.value.toLowerCase()
     const matchSearch = !q || p.namaPemilik.toLowerCase().includes(q) || p.lokasiDesa.toLowerCase().includes(q)
@@ -206,6 +208,7 @@ async function toggleSatellite() {
 }
 
 onMounted(async () => {
+  await tanahStore.fetchTanah()
   const L = (await import('leaflet')).default
   leafletRef = L
   mapInstance = L.map('gis-map').setView([-6.974, 108.478], 12)

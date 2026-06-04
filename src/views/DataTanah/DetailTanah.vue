@@ -96,13 +96,14 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { ChevronLeft, Map } from 'lucide-vue-next'
-import { tanahData } from '../../data/tanah'
+import { useTanahStore } from '../../stores/tanah'
 
 const route = useRoute()
-const tanah = computed(() => tanahData.find(t => t.id === parseInt(route.params.id)))
+const tanahStore = useTanahStore()
+const tanah = ref(null)
 
 function formatDate(d) {
   if (!d) return '-'
@@ -114,6 +115,7 @@ function statusBadge(s) {
 }
 
 onMounted(async () => {
+  tanah.value = await tanahStore.getTanahById(route.params.id)
   if (!tanah.value) return
   const L = (await import('leaflet')).default
   const map = L.map('detail-map').setView(tanah.value.koordinat || [-6.97, 108.48], 16)

@@ -22,3 +22,16 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+1. Role Admin (Akses penuh)
+
+Username: admin
+Password: admin123
+2. Role Petugas (Akses mengelola data lapangan/pengajuan)
+
+Username: budi.santoso
+Password: petugas123
+3. Role Masyarakat (Akses untuk mengajukan dan tracking)
+
+Username: asep.sunandar
+Password: user123

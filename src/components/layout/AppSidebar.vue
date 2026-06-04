@@ -26,20 +26,57 @@
     <nav class="sidebar-nav">
       <div v-for="group in filteredMenu" :key="group.group">
         <p v-if="!collapsed" class="nav-group-label">{{ group.group }}</p>
-        <RouterLink
-          v-for="item in group.items"
-          :key="item.name"
-          :to="item.path"
-          class="nav-item"
-          :class="{ active: isActive(item.path) }"
-          :data-tooltip="collapsed ? item.label : undefined"
-        >
-          <component :is="item.icon" :size="20" class="nav-icon" />
-          <Transition name="fade">
-            <span v-if="!collapsed" class="nav-label">{{ item.label }}</span>
-          </Transition>
-          <span v-if="!collapsed && item.badge" class="nav-badge">{{ item.badge }}</span>
-        </RouterLink>
+        <template v-for="item in group.items" :key="item.name">
+          <!-- Parent with Children -->
+          <template v-if="item.children">
+            <button
+              class="nav-item sub-parent"
+              :class="{ active: isParentActive(item), expanded: openSubMenus.includes(item.name) }"
+              @click="toggleSubMenu(item.name)"
+            >
+              <component :is="item.icon" :size="20" class="nav-icon" />
+              <Transition name="fade">
+                <span v-if="!collapsed" class="nav-label">{{ item.label }}</span>
+              </Transition>
+              <ChevronDown 
+                v-if="!collapsed" 
+                :size="16" 
+                class="chevron-icon"
+                :class="{ rotated: openSubMenus.includes(item.name) }"
+              />
+            </button>
+            
+            <Transition name="expand">
+              <div v-if="!collapsed && openSubMenus.includes(item.name)" class="sub-menu">
+                <RouterLink
+                  v-for="child in item.children"
+                  :key="child.name"
+                  :to="child.path"
+                  class="nav-item sub-item"
+                  :class="{ active: isActive(child.path) }"
+                >
+                  <span class="sub-dot"></span>
+                  <span class="nav-label">{{ child.label }}</span>
+                </RouterLink>
+              </div>
+            </Transition>
+          </template>
+
+          <!-- Regular Item -->
+          <RouterLink
+            v-else
+            :to="item.path"
+            class="nav-item"
+            :class="{ active: isActive(item.path) }"
+            :data-tooltip="collapsed ? item.label : undefined"
+          >
+            <component :is="item.icon" :size="20" class="nav-icon" />
+            <Transition name="fade">
+              <span v-if="!collapsed" class="nav-label">{{ item.label }}</span>
+            </Transition>
+            <span v-if="!collapsed && item.badge" class="nav-badge">{{ item.badge }}</span>
+          </RouterLink>
+        </template>
       </div>
     </nav>
 
@@ -51,7 +88,7 @@
 
     <!-- Logout -->
     <div class="sidebar-footer">
-      <button class="nav-item logout-btn" @click="handleLogout">
+      <button class="nav-item logout-btn" @click="$emit('logout')">
         <LogOut :size="20" class="nav-icon" />
         <Transition name="fade">
           <span v-if="!collapsed" class="nav-label">Keluar</span>
@@ -66,18 +103,32 @@ import { computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import {
   LayoutDashboard, FileText, Search, Database, Map, Users,
-  Bell, Upload, Archive, BarChart3, ChevronLeft, ChevronRight, LogOut
+  Bell, Upload, Archive, BarChart3, ChevronLeft, ChevronRight, LogOut, ChevronDown, MessageSquare
 } from 'lucide-vue-next'
+import { ref } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import { useNotifikasiStore } from '../../stores/notifikasi'
+import { useChatStore } from '../../stores/chat'
 
 defineProps({ collapsed: Boolean })
-defineEmits(['toggle'])
+defineEmits(['toggle', 'logout'])
 
 const auth = useAuthStore()
 const notif = useNotifikasiStore()
+const chatStore = useChatStore()
 const route = useRoute()
 const router = useRouter()
+
+const openSubMenus = ref([])
+
+function toggleSubMenu(name) {
+  const index = openSubMenus.value.indexOf(name)
+  if (index === -1) {
+    openSubMenus.value.push(name)
+  } else {
+    openSubMenus.value.splice(index, 1)
+  }
+}
 
 const userInitials = computed(() => {
   const name = auth.currentUser?.nama || ''
@@ -111,7 +162,15 @@ const allMenu = [
     roles: ['Admin', 'Petugas'],
     items: [
       { name: 'DaftarPengajuan', label: 'Daftar Pengajuan', path: '/pengajuan/daftar', icon: FileText },
-      { name: 'DataTanah', label: 'Data Tanah', path: '/data-tanah', icon: Database },
+      { 
+        name: 'DataTanahGroup', 
+        label: 'Data Tanah', 
+        icon: Database,
+        children: [
+          { name: 'DataTanah', label: 'Daftar Tanah', path: '/data-tanah' },
+          { name: 'ValidasiTanah', label: 'Validasi Data', path: '/data-tanah/validasi' },
+        ]
+      },
       { name: 'GIS', label: 'Peta Interaktif', path: '/gis', icon: Map },
       { name: 'Dokumen', label: 'Upload Dokumen', path: '/dokumen', icon: Upload },
     ],
@@ -129,6 +188,7 @@ const allMenu = [
     roles: ['Admin', 'Petugas', 'Masyarakat'],
     items: [
       { name: 'Riwayat', label: 'Riwayat Pengajuan', path: '/riwayat', icon: Archive },
+      { name: 'Chat', label: 'Pesan / Chat', path: '/chat', icon: MessageSquare, badgeKey: 'chat' },
     ],
   },
 ]
@@ -141,19 +201,24 @@ const filteredMenu = computed(() => {
       ...g,
       items: g.items.map(item => ({
         ...item,
-        badge: item.name === 'Notifikasi' ? notif.unreadCount || null : null,
+        badge: item.name === 'Notifikasi'
+          ? (notif.unreadCount || null)
+          : item.badgeKey === 'chat'
+            ? (chatStore.totalUnread || null)
+            : null,
       })),
     }))
 })
 
 function isActive(path) {
+  if (!path) return false
   if (path === '/') return route.path === '/'
   return route.path.startsWith(path)
 }
 
-async function handleLogout() {
-  auth.logout()
-  router.push('/login')
+function isParentActive(item) {
+  if (!item.children) return isActive(item.path)
+  return item.children.some(child => isActive(child.path))
 }
 </script>
 
@@ -369,6 +434,71 @@ async function handleLogout() {
   border-top: 1px solid var(--border-color);
 }
 
+.sub-parent {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.chevron-icon {
+  margin-left: auto;
+  transition: transform var(--transition-normal);
+  color: var(--text-muted);
+}
+
+.chevron-icon.rotated {
+  transform: rotate(180deg);
+}
+
+/* Sub Menu */
+.sub-menu {
+  margin: 4px 0 8px 12px;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sub-item {
+  padding: 8px 12px;
+  font-size: 0.8rem;
+  min-height: 38px;
+}
+
+.sub-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  flex-shrink: 0;
+  transition: all var(--transition-fast);
+}
+
+.sub-item.active .sub-dot {
+  background: #E74C3C;
+  box-shadow: 0 0 8px rgba(231, 76, 60, 0.5);
+}
+
+/* Transition Expand */
+.expand-enter-active,
+.expand-leave-active {
+  transition: all 0.3s ease-in-out;
+  max-height: 200px;
+  opacity: 1;
+  overflow: hidden;
+}
+
+.expand-enter-from,
+.expand-leave-to {
+  max-height: 0;
+  opacity: 0;
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
 .logout-btn {
   width: 100%;
   color: var(--text-muted);
@@ -377,5 +507,97 @@ async function handleLogout() {
 .logout-btn:hover {
   background: var(--color-error-light);
   color: var(--color-error);
+}
+
+/* Logout Overlay */
+.logout-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(17, 30, 53, 0.95);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.logout-content {
+  text-align: center;
+  animation: scaleIn 0.4s ease;
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.logout-icon-wrapper {
+  width: 100px;
+  height: 100px;
+  background: white;
+  border-radius: 20px;
+  padding: 12px;
+  margin: 0 auto 24px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.logout-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.logout-text h2 {
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: white;
+  margin-bottom: 8px;
+}
+
+.logout-text p {
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.logout-loader {
+  width: 200px;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 10px;
+  margin: 24px auto 0;
+  overflow: hidden;
+}
+
+.logout-loader .loader-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-secondary));
+  border-radius: 10px;
+  animation: loading 2s ease-in-out;
+}
+
+@keyframes loading {
+  from { width: 0; }
+  to { width: 100%; }
 }
 </style>

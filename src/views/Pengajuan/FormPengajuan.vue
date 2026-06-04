@@ -1,14 +1,15 @@
 <template>
   <div class="form-pengajuan">
-    <div class="page-header">
-      <div>
-        <h1 class="page-title">Ajukan Sertifikat Tanah</h1>
-        <p class="page-subtitle">Isi formulir di bawah ini dengan data yang benar dan lengkap</p>
+    <div class="form-container">
+      <div class="page-header text-center">
+        <div>
+          <h1 class="page-title">Ajukan Sertifikat Tanah</h1>
+          <p class="page-subtitle">Isi formulir di bawah ini dengan data yang benar dan lengkap</p>
+        </div>
       </div>
-    </div>
 
-    <!-- Stepper -->
-    <div class="stepper-bar">
+      <!-- Stepper -->
+      <div class="stepper-bar">
       <div v-for="(step, i) in steps" :key="i" class="step-item" :class="{ active: currentStep === i, done: currentStep > i }">
         <div class="step-circle">
           <Check v-if="currentStep > i" :size="16" />
@@ -170,24 +171,25 @@
       </div>
     </div>
 
-    <!-- Success Modal -->
-    <Transition name="fade">
-      <div v-if="showSuccess" class="modal-overlay" @click.self="closeSuccess">
-        <div class="modal-box success-modal">
-          <div class="success-icon">✅</div>
-          <h2>Pengajuan Berhasil!</h2>
-          <p>Nomor registrasi Anda:</p>
-          <div class="success-reg">{{ successNoReg }}</div>
-          <p class="text-sm text-muted mt-4">Simpan nomor ini untuk tracking status pengajuan Anda</p>
-          <div class="flex gap-3 mt-6">
-            <RouterLink to="/pengajuan/tracking" class="btn btn-primary" style="flex:1; justify-content:center">
-              Tracking Sekarang
-            </RouterLink>
-            <button class="btn btn-ghost" @click="closeSuccess" style="flex:1">Tutup</button>
+      <!-- Success Modal -->
+      <Transition name="fade">
+        <div v-if="showSuccess" class="modal-overlay" @click.self="closeSuccess">
+          <div class="modal-box success-modal">
+            <div class="success-icon">✅</div>
+            <h2>Pengajuan Berhasil!</h2>
+            <p>Nomor registrasi Anda:</p>
+            <div class="success-reg">{{ successNoReg }}</div>
+            <p class="text-sm text-muted mt-4">Simpan nomor ini untuk tracking status pengajuan Anda</p>
+            <div class="flex gap-3 mt-6">
+              <RouterLink to="/pengajuan/tracking" class="btn btn-primary" style="flex:1; justify-content:center">
+                Tracking Sekarang
+              </RouterLink>
+              <button class="btn btn-ghost" @click="closeSuccess" style="flex:1">Tutup</button>
+            </div>
           </div>
         </div>
-      </div>
-    </Transition>
+      </Transition>
+    </div>
   </div>
 </template>
 
@@ -198,7 +200,6 @@ import { Check, ChevronLeft, ChevronRight, FileText, Upload, CheckCircle, Loader
 import { useToast } from 'vue-toastification'
 import { usePengajuanStore } from '../../stores/pengajuan'
 import { jenisPelayanan } from '../../data/pengajuan'
-import { kecamatanKuningan } from '../../data/tanah'
 
 const pengajuan = usePengajuanStore()
 const toast = useToast()
@@ -217,7 +218,14 @@ const steps = [
 ]
 
 const jenisList = jenisPelayanan
-const kecamatanList = kecamatanKuningan
+const kecamatanList = [
+  'Kuningan', 'Cigugur', 'Kadugede', 'Nusaherang', 'Ciniru', 'Hantara',
+  'Selajambe', 'Subang', 'Cilebak', 'Ciwaru', 'Karangkancana', 'Cibingbin',
+  'Cibeureum', 'Luragung', 'Cimahi', 'Cidahu', 'Kalimanggis', 'Ciawigebang',
+  'Cipicung', 'Sindangagung', 'Garawangi', 'Maleber', 'Lebakwangi', 'Kramatmulya',
+  'Jalaksana', 'Japara', 'Cigandamekar', 'Cilimus', 'Pancalang', 'Mandirancan',
+  'Pasawahan', 'Haurgeulis'
+]
 
 const form = ref({
   namaPemohon: '', nik: '', noTelp: '', email: '', alamat: '',
@@ -272,15 +280,20 @@ async function submitPengajuan() {
   submitting.value = true
   await new Promise(r => setTimeout(r, 1200))
   const lokasiTanah = `${form.value.lokasiDesa}, Kec. ${form.value.lokasiKecamatan}`
-  const noReg = pengajuan.tambahPengajuan({
-    ...form.value,
-    lokasiTanah,
-    luasTanah: form.value.luasTanah + ' m²',
-    dokumen: Object.keys(uploadedFiles.value).map(k => ({ nama: uploadedFiles.value[k], tipe: k, status: 'Menunggu', ukuran: '- MB' })),
-  })
-  successNoReg.value = noReg
-  submitting.value = false
-  showSuccess.value = true
+  try {
+    const noReg = await pengajuan.tambahPengajuan({
+      ...form.value,
+      lokasiTanah,
+      luasTanah: form.value.luasTanah + ' m²',
+      dokumen: Object.keys(uploadedFiles.value).map(k => ({ nama: uploadedFiles.value[k], tipe: k, status: 'Menunggu', ukuran: '- MB' })),
+    })
+    successNoReg.value = noReg
+    submitting.value = false
+    showSuccess.value = true
+  } catch (error) {
+    submitting.value = false
+    toast.error(error.message || 'Terjadi kesalahan')
+  }
 }
 
 function closeSuccess() {
@@ -292,14 +305,29 @@ function closeSuccess() {
 </script>
 
 <style scoped>
-.form-card { max-width: 900px; }
+.form-container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+.text-center {
+  text-align: center;
+  justify-content: center;
+}
+
+.form-card {
+  padding: 32px 40px;
+  box-shadow: var(--shadow-sm);
+  background: var(--bg-surface);
+}
 
 .stepper-bar {
   display: flex;
   align-items: center;
-  margin-bottom: 28px;
+  margin-bottom: 32px;
   overflow-x: auto;
-  padding-bottom: 8px;
+  padding: 0 16px 8px;
 }
 
 .step-item {
@@ -359,16 +387,43 @@ function closeSuccess() {
 .step-line.done { background: var(--color-success); }
 
 .step-title {
-  font-size: 1.1rem;
-  margin-bottom: 24px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 28px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
 @media (max-width: 640px) { .form-grid-2 { grid-template-columns: 1fr; } }
 
-.required { color: var(--color-error); }
+.form-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: var(--text-secondary);
+}
+
+.form-control {
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: var(--bg-input);
+  border: 1px solid var(--border-color);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.form-control:focus {
+  background: var(--bg-surface);
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 4px var(--color-primary-glass);
+}
+
+.required { color: var(--color-error); font-weight: bold; }
 
 .layanan-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 @media (max-width: 640px) { .layanan-grid { grid-template-columns: 1fr; } }

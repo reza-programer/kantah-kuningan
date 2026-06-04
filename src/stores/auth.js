@@ -1,75 +1,82 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { usersData, demoAccounts } from '../data/users'
+
+const API_URL = 'http://localhost:3000/api/auth'
 
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref(JSON.parse(localStorage.getItem('simtah_user') || 'null'))
+  const token = ref(localStorage.getItem('simtah_token') || null)
   const isLoading = ref(false)
   const loginError = ref('')
 
-  const isLoggedIn = computed(() => !!currentUser.value)
+  const isLoggedIn = computed(() => !!currentUser.value && !!token.value)
   const isAdmin = computed(() => currentUser.value?.role === 'Admin')
   const isPetugas = computed(() => currentUser.value?.role === 'Petugas')
   const isMasyarakat = computed(() => currentUser.value?.role === 'Masyarakat')
 
-  function login(username, password) {
+  async function login(username, password) {
     isLoading.value = true
     loginError.value = ''
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const user = usersData.find(
-          u => u.username === username && u.password === password && u.status === 'Aktif'
-        )
-        if (user) {
-          const { password: _, ...safeUser } = user
-          currentUser.value = safeUser
-          localStorage.setItem('simtah_user', JSON.stringify(safeUser))
-          isLoading.value = false
-          resolve(safeUser)
-        } else {
-          loginError.value = 'Username atau password salah!'
-          isLoading.value = false
-          reject(new Error('Login gagal'))
-        }
-      }, 800)
-    })
+    try {
+      const res = await fetch(`${API_URL}/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      })
+      const data = await res.json()
+
+      if (!res.ok) {
+        loginError.value = data.error || 'Login gagal!'
+        isLoading.value = false
+        throw new Error(data.error || 'Login gagal')
+      }
+
+      currentUser.value = data.user
+      token.value = data.token
+      localStorage.setItem('simtah_user', JSON.stringify(data.user))
+      localStorage.setItem('simtah_token', data.token)
+      isLoading.value = false
+      return data.user
+    } catch (err) {
+      loginError.value = err.message
+      isLoading.value = false
+      throw err
+    }
   }
 
   function logout() {
     currentUser.value = null
+    token.value = null
     localStorage.removeItem('simtah_user')
+    localStorage.removeItem('simtah_token')
   }
 
-  function register(data) {
+  async function register(data) {
     isLoading.value = true
-    return new Promise((resolve, reject) => {
-      setTimeout(() => {
-        const existing = usersData.find(u => u.username === data.username)
-        if (existing) {
-          isLoading.value = false
-          reject(new Error('Username sudah terdaftar!'))
-          return
-        }
+    try {
+      const res = await fetch(`${API_URL}/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+      const resData = await res.json()
 
-        const newUser = {
-          id: usersData.length + 1,
-          ...data,
-          role: 'Masyarakat',
-          status: 'Aktif',
-          avatar: null,
-          wilayah: '-',
-          tanggalDaftar: new Date().toISOString().split('T')[0],
-          lastLogin: null,
-        }
-        usersData.push(newUser)
+      if (!res.ok) {
         isLoading.value = false
-        resolve(true)
-      }, 1000)
-    })
+        throw new Error(resData.error || 'Registrasi gagal')
+      }
+
+      isLoading.value = false
+      return true
+    } catch (err) {
+      isLoading.value = false
+      throw err
+    }
   }
 
   return {
     currentUser,
+    token,
     isLoading,
     loginError,
     isLoggedIn,

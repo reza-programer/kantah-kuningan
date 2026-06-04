@@ -33,13 +33,13 @@
           <thead>
             <tr>
               <th>NIB</th>
-              <th>No. Sertifikat</th>
+              <th class="hide-mobile">No. Sertifikat</th>
               <th>Nama Pemilik</th>
-              <th>Jenis Hak</th>
-              <th>Lokasi</th>
-              <th>Luas</th>
+              <th class="hide-mobile">Jenis Hak</th>
+              <th class="hide-mobile">Lokasi</th>
+              <th class="hide-mobile">Luas</th>
               <th>Status Hukum</th>
-              <th>Penggunaan</th>
+              <th class="hide-mobile">Penggunaan</th>
               <th>Aksi</th>
             </tr>
           </thead>
@@ -49,28 +49,28 @@
             </tr>
             <tr v-for="row in filtered" :key="row.id">
               <td><span class="code-text">{{ row.nib }}</span></td>
-              <td><span class="code-text small">{{ row.noSertifikat }}</span></td>
+              <td><span class="code-text small hide-mobile">{{ row.noSertifikat }}</span></td>
               <td>
                 <div>
                   <p style="font-size:0.875rem; color:var(--text-primary); font-weight:500">{{ row.namaPemilik }}</p>
                   <p style="font-size:0.75rem; color:var(--text-muted)">{{ row.nik }}</p>
                 </div>
               </td>
-              <td>
+              <td class="hide-mobile">
                 <span class="badge badge-secondary text-xs" style="font-size:0.7rem">
                   {{ row.jenisSertifikat.match(/\(([^)]+)\)/)?.[1] || row.jenisSertifikat }}
                 </span>
               </td>
-              <td>
+              <td class="hide-mobile">
                 <p class="text-sm" style="color:var(--text-secondary)">{{ row.lokasiDesa }}</p>
                 <p class="text-xs text-muted">{{ row.lokasiKecamatan }}</p>
               </td>
-              <td>
+              <td class="hide-mobile">
                 <span style="font-weight:700;color:var(--text-primary)">{{ row.luas.toLocaleString('id') }}</span>
                 <span class="text-xs text-muted"> m²</span>
               </td>
               <td><span class="badge" :class="statusBadge(row.statusHukum)">{{ row.statusHukum }}</span></td>
-              <td><span class="badge badge-muted">{{ row.penggunaan }}</span></td>
+              <td class="hide-mobile"><span class="badge badge-muted">{{ row.penggunaan }}</span></td>
               <td>
                 <RouterLink :to="`/data-tanah/${row.id}`" class="btn btn-ghost btn-sm">
                   <Eye :size="14" /> Detail
@@ -88,20 +88,22 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Search, Eye, RotateCcw } from 'lucide-vue-next'
-import { tanahData, kecamatanKuningan } from '../../data/tanah'
+import { useTanahStore } from '../../stores/tanah'
+
+const tanahStore = useTanahStore()
 
 const search = ref('')
 const filterStatus = ref('')
 const filterKec = ref('')
 
 const statusList = ['Bersih', 'Sengketa', 'Hak Tanggungan']
-const kecList = [...new Set(tanahData.map(t => t.lokasiKecamatan))]
+const kecList = computed(() => [...new Set(tanahStore.tanahData.map(t => t.lokasiKecamatan))])
 
 const filtered = computed(() => {
-  return tanahData.filter(t => {
+  return tanahStore.tanahData.filter(t => {
     const q = search.value.toLowerCase()
     const matchSearch = !q || t.nib.toLowerCase().includes(q) || t.namaPemilik.toLowerCase().includes(q) || t.lokasiDesa.toLowerCase().includes(q) || t.noSertifikat.toLowerCase().includes(q)
     const matchStatus = !filterStatus.value || t.statusHukum === filterStatus.value
@@ -113,6 +115,10 @@ const filtered = computed(() => {
 function statusBadge(s) {
   return { 'Bersih': 'badge-success', 'Sengketa': 'badge-error', 'Hak Tanggungan': 'badge-warning' }[s] || 'badge-muted'
 }
+
+onMounted(() => {
+  tanahStore.fetchTanah()
+})
 </script>
 
 <style scoped>
